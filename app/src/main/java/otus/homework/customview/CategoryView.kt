@@ -13,6 +13,10 @@ import otus.homework.customview.model.PieChartData
 import java.util.Calendar
 import java.util.Date
 
+
+const val DAILY_EXPENSES = "dailyExpenses"
+const val SUPER_STATE = "dailyExpenses"
+
 class CategoryView @JvmOverloads constructor(context: Context, attrs: AttributeSet? = null) :
     View(context, attrs) {
 
@@ -25,6 +29,8 @@ class CategoryView @JvmOverloads constructor(context: Context, attrs: AttributeS
     private var minAmount = 0
 
     val dailyExpenses = mutableMapOf<String, Int>()
+    val path = Path()
+
 
     init {
         paint.color = Color.BLACK
@@ -66,12 +72,17 @@ class CategoryView @JvmOverloads constructor(context: Context, attrs: AttributeS
     private fun drawCategory(canvas: Canvas) {
         val sortedDates = dailyExpenses.keys.sorted()
 
-        val stepX = w / (sortedDates.size - 1)
+        if (sortedDates.isEmpty()) return
+
+        val stepX = if (sortedDates.size > 1)
+            w / (sortedDates.size - 1)
+        else 0f
         val amountRange = maxAmount - minAmount
         val stepY = if (amountRange > 0) h / amountRange else 0f
 
-        val path = Path()
         var isFirst = true
+
+        path.reset()
 
         sortedDates.forEachIndexed { index, date ->
             val amount = dailyExpenses[date] ?: 0
@@ -88,6 +99,7 @@ class CategoryView @JvmOverloads constructor(context: Context, attrs: AttributeS
 
         canvas.drawPath(path, paint)
 
+
         paint.style = Paint.Style.FILL
         sortedDates.forEachIndexed { index, date ->
             val amount = dailyExpenses[date] ?: 0
@@ -97,6 +109,7 @@ class CategoryView @JvmOverloads constructor(context: Context, attrs: AttributeS
             canvas.drawCircle(x, y, 8f, paint)
         }
         paint.style = Paint.Style.STROKE
+
     }
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
@@ -124,23 +137,33 @@ class CategoryView @JvmOverloads constructor(context: Context, attrs: AttributeS
     }
 
     override fun onSaveInstanceState(): Parcelable? {
-        super.onSaveInstanceState()
+        val superState = super.onSaveInstanceState()
 
-        val bundle = Bundle()
-        bundle.putSerializable("dailyExpenses", HashMap(dailyExpenses))
-        return bundle
+        return Bundle().apply {
+            putSerializable(DAILY_EXPENSES, HashMap(dailyExpenses))
+            putParcelable(SUPER_STATE, superState)
+        }
 
     }
 
     override fun onRestoreInstanceState(state: Parcelable?) {
-        super.onRestoreInstanceState(state)
-
         if (state is Bundle) {
-            val savedMap = state.getSerializable("dailyExpenses") as? HashMap<String, Int>
+            val savedMap = state.getSerializable(DAILY_EXPENSES) as? HashMap<String, Int>
+
             dailyExpenses.clear()
             if (savedMap != null) {
                 dailyExpenses.putAll(savedMap)
+
+                maxAmount = dailyExpenses.values.maxOrNull() ?: 0
+                minAmount = dailyExpenses.values.minOrNull() ?: 0
+                invalidate()
             }
+
+            val superState = state.getParcelable<Parcelable>(SUPER_STATE)
+            super.onRestoreInstanceState(superState)
+
+        } else {
+            super.onRestoreInstanceState(state)
         }
 
     }

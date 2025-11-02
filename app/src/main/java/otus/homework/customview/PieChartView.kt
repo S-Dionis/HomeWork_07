@@ -71,6 +71,8 @@ class PieChartView @JvmOverloads constructor(context: Context, attrs: AttributeS
 
         var startAngle = -90f
 
+        if (totalAmount == 0f) return
+
         groups.forEachIndexed { index, category ->
             val sweepAngle = (category.amount / totalAmount) * 360f
 
@@ -92,24 +94,10 @@ class PieChartView @JvmOverloads constructor(context: Context, attrs: AttributeS
     }
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
-        val widthMode = MeasureSpec.getMode(widthMeasureSpec)
-        val widthSize = MeasureSpec.getSize(widthMeasureSpec)
-        val heightMode = MeasureSpec.getMode(heightMeasureSpec)
-        val heightSize = MeasureSpec.getSize(heightMeasureSpec)
+        val desiredSize = 400
 
-        val desiredSize = 400 // Minimum size for pie chart
-
-        val width = when (widthMode) {
-            MeasureSpec.EXACTLY -> widthSize
-            MeasureSpec.AT_MOST -> minOf(desiredSize, widthSize)
-            else -> desiredSize
-        }
-
-        val height = when (heightMode) {
-            MeasureSpec.EXACTLY -> heightSize
-            MeasureSpec.AT_MOST -> minOf(desiredSize, heightSize)
-            else -> desiredSize
-        }
+        val width = resolveSize(desiredSize, widthMeasureSpec)
+        val height = resolveSize(desiredSize, heightMeasureSpec)
 
         setMeasuredDimension(width, height)
     }
@@ -121,7 +109,7 @@ class PieChartView @JvmOverloads constructor(context: Context, attrs: AttributeS
             val distance = sqrt(dx * dx + dy * dy)
 
             // Check if click is within the donut area
-            if (distance < radius) {
+            if (distance < radius && totalAmount != 0f) {
                 val angle = Math.toDegrees(atan2(dy.toDouble(), dx.toDouble())).toFloat()
                 val normalizedAngle = (angle + 90f + 360f) % 360f
 
